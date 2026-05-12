@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mock Interview · AI Job Prep</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="bg-indigo-600 p-2 rounded-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <h1 class="text-xl font-bold text-slate-900">AI Job Prep</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{% url 'quiz' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700 border border-indigo-200 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors">Take Quiz</a>
+            <a href="{% url 'upload_resume' %}" class="text-sm font-medium text-slate-600 hover:text-slate-800 border border-slate-200 px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors">← Back</a>
+        </div>
+    </div>
+</header>
+
+<main class="flex-grow max-w-4xl mx-auto px-4 py-8 w-full">
+
+{% if no_data %}
+<div class="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-16 text-center">
+    <div class="bg-amber-50 text-amber-500 rounded-full p-4 w-16 h-16 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+    </div>
+    <h2 class="text-xl font-bold text-slate-900 mb-2">No Resume Uploaded</h2>
+    <p class="text-slate-500 mb-6">Please upload your resume first so the AI can tailor interview questions to your profile.</p>
+    <a href="{% url 'upload_resume' %}" class="inline-flex items-center px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors">
+        Upload Resume
+    </a>
+</div>
+
+{% else %}
+
+<!-- Skills bar -->
+{% if skills %}
+<div class="mb-6 bg-white rounded-xl border border-slate-200 px-5 py-4 flex flex-wrap gap-2 items-center">
+    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-2">Your Skills:</span>
+    {% for skill in skills %}
+    <span class="bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1 rounded-lg border border-indigo-100">{{ skill }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Progress bar -->
+<div class="mb-6">
+    <div class="flex justify-between text-sm font-medium text-slate-500 mb-2">
+        <span id="progress-label">Question <span id="q-current">–</span> of 8</span>
+        <span id="status-label" class="text-indigo-600 font-semibold">Ready to start</span>
+    </div>
+    <div class="w-full bg-slate-100 rounded-full h-2">
+        <div id="progress-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+    </div>
+</div>
+
+<!-- Chat window -->
+<div id="chat-window" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col" style="min-height: 520px;">
+
+    <!-- Messages area -->
+    <div id="messages" class="flex-1 p-6 space-y-4 overflow-y-auto" style="max-height: 420px;">
+        <div class="flex justify-start">
+            <div class="bg-indigo-600 text-white px-5 py-3 rounded-2xl rounded-tl-sm max-w-xl text-sm leading-relaxed shadow-sm">
+                👋 Welcome to your mock interview! I'll ask you <strong>8 questions</strong> based on your skills — a mix of technical and behavioural. Click <strong>Start Interview</strong> when you're ready.
+            </div>
+        </div>
+    </div>
+
+    <!-- Input area -->
+    <div class="border-t border-slate-100 p-4 bg-slate-50">
+        <div id="start-area" class="flex justify-center">
+            <button onclick="startInterview()" class="px-8 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-sm">
+                Start Interview
+            </button>
+        </div>
+
+        <div id="answer-area" class="hidden">
+            <textarea id="answer-input" rows="3"
+                placeholder="Type your answer here..."
+                class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none bg-white"></textarea>
+            <div class="flex justify-between items-center mt-3">
+                <span class="text-xs text-slate-400">Take your time — there's no time limit.</span>
+                <button onclick="submitAnswer()" id="submit-btn"
+                    class="px-6 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors text-sm">
+                    Submit Answer →
+                </button>
+            </div>
+        </div>
+
+        <div id="done-area" class="hidden text-center py-2">
+            <p class="text-slate-500 text-sm mb-3">Interview complete! 🎉</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="location.reload()" class="px-5 py-2 border border-indigo-300 text-indigo-600 font-semibold rounded-xl hover:bg-indigo-50 transition-colors text-sm">Retry</button>
+                <a href="{% url 'quiz' %}" class="px-5 py-2 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors text-sm">Take the Quiz →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+</main>
+
+<script>
+let history = [];
+let questionNum = 0;
+const totalQ = 8;
+
+function addMessage(text, role, type = '') {
+    const messages = document.getElementById('messages');
+    const wrapper = document.createElement('div');
+
+    if (role === 'interviewer') {
+        wrapper.className = 'flex justify-start';
+        wrapper.innerHTML = `<div class="bg-indigo-600 text-white px-5 py-3 rounded-2xl rounded-tl-sm max-w-xl text-sm leading-relaxed shadow-sm">${text}</div>`;
+    } else if (role === 'user') {
+        wrapper.className = 'flex justify-end';
+        wrapper.innerHTML = `<div class="bg-slate-100 text-slate-800 px-5 py-3 rounded-2xl rounded-tr-sm max-w-xl text-sm leading-relaxed">${text}</div>`;
+    } else if (role === 'feedback') {
+        wrapper.className = 'flex justify-start';
+        wrapper.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3 rounded-2xl rounded-tl-sm max-w-xl text-sm leading-relaxed">
+            <div class="font-semibold text-emerald-700 mb-1 text-xs uppercase tracking-wider">Feedback</div>
+            ${text}
+        </div>`;
+    } else if (role === 'thinking') {
+        wrapper.id = 'thinking-bubble';
+        wrapper.className = 'flex justify-start';
+        wrapper.innerHTML = `<div class="bg-indigo-100 text-indigo-400 px-5 py-3 rounded-2xl rounded-tl-sm text-sm animate-pulse">Thinking...</div>`;
+    }
+
+    messages.appendChild(wrapper);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function removeThinking() {
+    const t = document.getElementById('thinking-bubble');
+    if (t) t.remove();
+}
+
+function updateProgress(num) {
+    document.getElementById('q-current').textContent = num;
+    document.getElementById('progress-bar').style.width = `${(num / totalQ) * 100}%`;
+    document.getElementById('status-label').textContent = `Question ${num} of ${totalQ}`;
+}
+
+async function startInterview() {
+    document.getElementById('start-area').classList.add('hidden');
+    addMessage(null, 'thinking');
+
+    const res = await fetch("{% url 'get_next_question' %}", {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ history: [], answer: '', question_num: 0 })
+    });
+    const data = await res.json();
+    removeThinking();
+
+    questionNum = 1;
+    updateProgress(1);
+    addMessage(data.question, 'interviewer');
+    history.push({ role: 'assistant', content: data.question });
+
+    document.getElementById('answer-area').classList.remove('hidden');
+}
+
+async function submitAnswer() {
+    const input = document.getElementById('answer-input');
+    const answer = input.value.trim();
+    if (!answer) return;
+
+    input.value = '';
+    document.getElementById('submit-btn').disabled = true;
+    addMessage(answer, 'user');
+    history.push({ role: 'user', content: answer });
+    addMessage(null, 'thinking');
+
+    const res = await fetch("{% url 'get_next_question' %}", {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ history, answer, question_num: questionNum })
+    });
+    const data = await res.json();
+    removeThinking();
+
+    addMessage(data.feedback, 'feedback');
+
+    if (data.done) {
+        document.getElementById('answer-area').classList.add('hidden');
+        document.getElementById('done-area').classList.remove('hidden');
+        document.getElementById('status-label').textContent = '✅ Complete!';
+        document.getElementById('progress-bar').style.width = '100%';
+    } else {
+        questionNum = data.question_num;
+        updateProgress(questionNum);
+        history.push({ role: 'assistant', content: data.feedback });
+        addMessage(data.question, 'interviewer');
+        history.push({ role: 'assistant', content: data.question });
+        document.getElementById('submit-btn').disabled = false;
+    }
+}
+
+// Allow Ctrl+Enter to submit
+document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.key === 'Enter') submitAnswer();
+});
+</script>
+</body>
+</html>

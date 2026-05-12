@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Available Jobs</h2>
+
+<div class="jobs-container">
+
+{% for job in jobs %}
+
+<div class="job-card">
+    <h3>{{ job.title }}</h3>
+    <p><b>Company:</b> {{ job.company }}</p>
+    <p>{{ job.description }}</p>
+
+    <button onclick="selectJobAndGo(
+        '{{ job.title|escapejs }}',
+        `{{ job.description|escapejs }}`,
+        '{{ job.company|escapejs }}',
+        'interview'
+    )">
+        Mock Interview
+    </button>
+
+    <button onclick="selectJobAndGo(
+        '{{ job.title|escapejs }}',
+        `{{ job.description|escapejs }}`,
+        '{{ job.company|escapejs }}',
+        'quiz'
+    )">
+        Take Quiz
+    </button>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+
+<script>
+
+function selectJobAndGo(title, description, company, destination) {
+    fetch("/jobs/select-job/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify({ title, description, company })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (destination === "interview") {
+            window.location.href = "/interview/";
+        } else {
+            window.location.href = "/quiz/";
+        }
+    })
+    .catch(err => {
+        console.error("Failed to save job:", err);
+        // Navigate anyway
+        window.location.href = destination === "interview" ? "/interview/" : "/quiz/";
+    });
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+</script>
+
+{% endblock %}

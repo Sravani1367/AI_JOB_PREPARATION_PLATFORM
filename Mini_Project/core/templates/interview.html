@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mock Interview · AI Job Prep</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="bg-indigo-600 p-2 rounded-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <h1 class="text-xl font-bold text-slate-900">AI Job Prep</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{% url 'quiz' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700 border border-indigo-200 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors">Take Quiz</a>
+            <a href="{% url 'upload_resume' %}" class="text-sm font-medium text-slate-600 hover:text-slate-800 border border-slate-200 px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors">← Upload Resume</a>
+        </div>
+    </div>
+</header>
+
+<main class="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
+
+    {% if no_data %}
+    <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-center">
+        <p class="text-yellow-800 font-medium">No resume data found.</p>
+        <a href="{% url 'upload_resume' %}" class="mt-3 inline-block text-sm text-indigo-600 hover:underline">Upload your resume first →</a>
+    </div>
+
+    {% elif error %}
+    <div class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+        <p class="text-red-800 font-medium">{{ error }}</p>
+        <a href="{% url 'upload_resume' %}" class="mt-3 inline-block text-sm text-indigo-600 hover:underline">← Go back</a>
+    </div>
+
+    {% else %}
+
+    <!-- Progress Bar -->
+    <div class="mb-6">
+        <div class="flex justify-between text-sm text-slate-500 mb-2">
+            <span>Question <span id="current-q">0</span> of 10</span>
+            <span id="progress-label">0%</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2">
+            <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+    </div>
+
+    <!-- Job Info -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 flex items-center gap-3">
+        <div class="bg-indigo-100 p-2 rounded-lg">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+        </div>
+        <div>
+            <p class="font-semibold text-slate-900">{{ job_title }}</p>
+            <p class="text-sm text-slate-500">Mock Interview · 10 Questions</p>
+        </div>
+    </div>
+
+    <!-- Start Area -->
+    <div id="start-area" class="bg-white border border-slate-200 rounded-xl p-8 text-center">
+        <div class="bg-indigo-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-900 mb-2">Ready for your Interview?</h2>
+        <p class="text-slate-500 mb-6">You'll be asked 10 questions. Answer each one thoroughly and get a full report at the end.</p>
+        <button onclick="startInterview()" class="bg-indigo-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-indigo-700 transition-colors">
+            Start Interview
+        </button>
+    </div>
+
+    <!-- Chat Area -->
+    <div id="chat-area" class="hidden space-y-4 mb-6">
+        <div id="messages"></div>
+    </div>
+
+    <!-- Answer Area -->
+    <div id="answer-area" class="hidden bg-white border border-slate-200 rounded-xl p-4">
+        <textarea id="answer-input" rows="4" placeholder="Type your answer here..."
+            class="w-full border border-slate-200 rounded-lg p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300"></textarea>
+        <div class="flex justify-end mt-3">
+            <button id="submit-btn" onclick="submitAnswer()"
+                class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                Submit Answer
+            </button>
+        </div>
+    </div>
+
+    <!-- Final Report -->
+    <div id="report-area" class="hidden"></div>
+
+    {% endif %}
+</main>
+
+<script>
+    const questions = {{ questions_json|safe }};
+    let questionIndex = 0;
+    let history = [];
+    let qaPairs = [];
+
+    function updateProgress(num) {
+        const pct = Math.round((num / 10) * 100);
+        document.getElementById('progress-bar').style.width = pct + '%';
+        document.getElementById('progress-label').textContent = pct + '%';
+        document.getElementById('current-q').textContent = num;
+    }
+
+    function addMessage(text, type) {
+        const container = document.getElementById('messages');
+        if (type === 'thinking') {
+            const div = document.createElement('div');
+            div.id = 'thinking';
+            div.className = 'flex gap-3';
+            div.innerHTML = `
+                <div class="bg-indigo-100 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.347.347a3.5 3.5 0 01-4.95 0l-.347-.347z"/>
+                    </svg>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-500 text-sm">Thinking...</div>`;
+            container.appendChild(div);
+        } else if (type === 'interviewer') {
+            const div = document.createElement('div');
+            div.className = 'flex gap-3';
+            div.innerHTML = `
+                <div class="bg-indigo-100 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.347.347a3.5 3.5 0 01-4.95 0l-.347-.347z"/>
+                    </svg>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800 text-sm max-w-2xl">${text}</div>`;
+            container.appendChild(div);
+        } else if (type === 'user') {
+            const div = document.createElement('div');
+            div.className = 'flex gap-3 justify-end';
+            div.innerHTML = `<div class="bg-indigo-600 text-white rounded-xl px-4 py-3 text-sm max-w-2xl">${text}</div>`;
+            container.appendChild(div);
+        }
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function removeThinking() {
+        const t = document.getElementById('thinking');
+        if (t) t.remove();
+    }
+
+    function startInterview() {
+        document.getElementById('start-area').classList.add('hidden');
+        document.getElementById('chat-area').classList.remove('hidden');
+        document.getElementById('answer-area').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (questionIndex < questions.length) {
+            const q = questions[questionIndex];
+            addMessage(q, 'interviewer');
+            history.push(q);
+            updateProgress(questionIndex + 1);
+        }
+    }
+
+    async function submitAnswer() {
+        const input = document.getElementById('answer-input');
+        const answer = input.value.trim();
+        if (!answer) return;
+        input.value = '';
+        document.getElementById('submit-btn').disabled = true;
+
+        addMessage(answer, 'user');
+        qaPairs.push({ question: questions[questionIndex], answer: answer });
+        questionIndex++;
+
+        if (questionIndex < questions.length) {
+            addMessage(null, 'thinking');
+            setTimeout(() => {
+                removeThinking();
+                showQuestion();
+                document.getElementById('submit-btn').disabled = false;
+            }, 500);
+        } else {
+            document.getElementById('answer-area').classList.add('hidden');
+            await generateReport();
+        }
+    }
+
+    async function generateReport() {
+        const reportArea = document.getElementById('report-area');
+        reportArea.classList.remove('hidden');
+        reportArea.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-8 text-center">
+            <p class="text-slate-500">Generating your report...</p></div>`;
+
+        const res = await fetch("{% url 'get_final_report' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qa_pairs: qaPairs })
+        });
+        const data = await res.json();
+        const report = data.report;
+
+        const strengths = (report.strengths || []).map(s => `<li class="flex gap-2 text-sm"><span class="text-green-500">✓</span>${s}</li>`).join('');
+        const improvements = (report.improvements || []).map(i => `<li class="flex gap-2 text-sm"><span class="text-amber-500">→</span>${i}</li>`).join('');
+
+        reportArea.innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-xl p-8">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6 text-center">Interview Report</h2>
+            <div class="flex justify-center mb-8">
+                <div class="bg-indigo-50 border-2 border-indigo-200 rounded-full w-28 h-28 flex flex-col items-center justify-center">
+                    <span class="text-4xl font-bold text-indigo-600">${report.score}</span>
+                    <span class="text-xs text-slate-500">out of 10</span>
+                </div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div class="bg-green-50 border border-green-100 rounded-xl p-4">
+                    <h3 class="font-semibold text-green-800 mb-3">Strengths</h3>
+                    <ul class="space-y-2 text-slate-700">${strengths}</ul>
+                </div>
+                <div class="bg-amber-50 border border-amber-100 rounded-xl p-4">
+                    <h3 class="font-semibold text-amber-800 mb-3">Areas to Improve</h3>
+                    <ul class="space-y-2 text-slate-700">${improvements}</ul>
+                </div>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-6">
+                <h3 class="font-semibold text-indigo-800 mb-2">💡 Top Tip</h3>
+                <p class="text-sm text-slate-700">${report.tip}</p>
+            </div>
+            <div class="text-center">
+                <a href="{% url 'upload_resume' %}" class="inline-block bg-indigo-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-indigo-700 transition-colors">Start Over</a>
+            </div>
+        </div>`;
+    }
+</script>
+</body>
+</html>
